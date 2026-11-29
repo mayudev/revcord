@@ -1,6 +1,6 @@
 import {Channel, Client as DiscordClient, Message, MessageMentions, TextChannel,} from "discord.js";
 import npmlog from "npmlog";
-import {Client as RevoltClient} from "revolt.js";
+import { Client as RevoltClient } from "stoat.js";
 import {Main} from "./Main";
 import {Mapping, PartialDiscordMessage, ReplyObject} from "./interfaces";
 import {DiscordChannelPattern, DiscordEmojiPattern, DiscordPingPattern, TrailingNewlines,} from "./util/regex";
@@ -9,7 +9,6 @@ import { parseComponentsV2 } from "./util/components";
 import {checkWebhookPermissions} from "./util/permissions";
 import {truncate} from "./util/truncate";
 import Uploader from 'revolt-uploader';
-
 /**
  * This file contains code taking care of things from Discord to Revolt
  * Discord => Revolt
