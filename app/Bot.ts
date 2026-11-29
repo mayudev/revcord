@@ -203,11 +203,11 @@ export class Bot {
     });
 
     this.revolt.on("error", (e) => {
-      npmlog.error("Revolt", "Error from Revolt API:", e);
+      npmlog.error("Stoat", "Error from Revolt API:", e);
     });
 
     this.revolt.once("ready", () => {
-      npmlog.info("Revolt", `Logged in as ${this.revolt.user!.username}`);
+      npmlog.info("Stoat", `Logged in as ${this.revolt.user!.username}`);
 
       // Initialize revolt commands
       this.revoltCommands = new Collection();
@@ -224,7 +224,7 @@ export class Bot {
           if (channel) {
           }
         } catch (e) {
-          npmlog.error("Revolt", "Error:", e);
+          npmlog.error("Stoat", "Error:", e);
         }
       });
     });
@@ -251,15 +251,15 @@ export class Bot {
         const command = this.revoltCommands.get(commandName);
 
         if (!command) {
-          npmlog.info("Revolt", "no command");
+          npmlog.info("Stoat", "no command");
           return;
         }
 
         try {
           await command.execute(message, arg, this.executor);
         } catch (e) {
-          npmlog.error("Revolt", "Error while executing command");
-          npmlog.error("Revolt", "Error:", e);
+          npmlog.error("Stoat", "Error while executing command");
+          npmlog.error("Stoat", "Error:", e);
         }
       } else if (
         target &&
@@ -283,7 +283,7 @@ export class Bot {
     });
 
     if (!process.env.REVOLT_TOKEN) {
-      npmlog.error("Revolt", "Revolt token missing!");
+      npmlog.error("Stoat", "Revolt token missing!");
       return;
     }
 

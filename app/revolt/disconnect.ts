@@ -26,10 +26,10 @@ export class DisconnectCommand implements RevoltCommand {
         } else {
           await message.reply("Something went very wrong. Check the logs.");
           npmlog.error(
-            "Revolt",
+            "Stoat",
             "An error occurred while disconnecting channels",
           );
-          npmlog.error("Revolt", "Error:", e);
+          npmlog.error("Stoat", "Error:", e);
         }
       }
     } else {

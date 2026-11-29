@@ -341,7 +341,7 @@ export async function handleDiscordMessage(
 
       const revoltChannel = revolt.channels.get(target.revolt);
       if (!revoltChannel) {
-        npmlog.warn("Revolt", "Channel %s not found", target.revolt);
+        npmlog.warn("Stoat", "Channel %s not found", target.revolt);
         return;
       }
 
@@ -418,7 +418,7 @@ export async function handleDiscordMessage(
       }
     }
   } catch (e: any) {
-    npmlog.warn("Revolt", "Couldn't send a message to Revolt");
+    npmlog.warn("Stoat", "Couldn't send a message to Revolt");
 
     npmlog.warn(
       "REVOLT ERROR FULL",
@@ -441,7 +441,7 @@ export async function handleDiscordMessage(
       e.response.status === 403
     ) {
       npmlog.error(
-        "Revolt",
+        "Stoat",
         "It seems the bot doesn't have enough permissions (most likely Masquerade)",
       );
     }
@@ -507,13 +507,13 @@ export async function handleDiscordMessageUpdate(
 
           await messageToEdit.edit(messageObject);
         } else {
-          npmlog.warn("Revolt", "Failed to edit message %s", message.id);
+          npmlog.warn("Stoat", "Failed to edit message %s", message.id);
         }
       }
     }
   } catch (e) {
-    npmlog.error("Revolt", "Failed to edit message");
-    npmlog.error("Revolt", "Error:", e);
+    npmlog.error("Stoat", "Failed to edit message");
+    npmlog.error("Stoat", "Error:", e);
   }
 }
 
@@ -547,12 +547,12 @@ export async function handleDiscordMessageDelete(
 
           // TODO remove from cache
         } else {
-          npmlog.warn("Revolt", "Failed to delete message %s", messageId);
+          npmlog.warn("Stoat", "Failed to delete message %s", messageId);
         }
       }
     } catch (e) {
-      npmlog.error("Revolt", "Failed to delete message");
-      npmlog.error("Revolt", "Error:", e);
+      npmlog.error("Stoat", "Failed to delete message");
+      npmlog.error("Stoat", "Error:", e);
     }
   }
 }
