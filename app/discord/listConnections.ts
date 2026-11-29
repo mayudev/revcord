@@ -1,6 +1,10 @@
 import { SlashCommandBuilder } from "@discordjs/builders";
 import universalExecutor from "app/universalExecutor";
-import { CommandInteraction, EmbedBuilder, PermissionFlagsBits } from "discord.js";
+import {
+  CommandInteraction,
+  EmbedBuilder,
+  PermissionFlagsBits,
+} from "discord.js";
 import npmlog from "npmlog";
 import { DiscordCommand } from "../interfaces";
 
@@ -11,7 +15,9 @@ export class ListConnectionsCommand implements DiscordCommand {
 
   async execute(interaction: CommandInteraction, executor: universalExecutor) {
     // Permission check
-    if (interaction.memberPermissions.has(PermissionFlagsBits.ManageChannels)) {
+    if (
+      interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels)
+    ) {
       try {
         const connections = await executor.connections();
 
@@ -37,7 +43,7 @@ Bots allowed: ${connection.allowBots ? "yes" : "no"}
         await interaction.reply({ embeds: [replyEmbed] });
       } catch (e) {
         npmlog.error("Discord", "An error occurred while fetching connections");
-        npmlog.error("Discord", e);
+        npmlog.error("Discord", "Error:", e);
 
         await interaction.reply("An error happened. Check logs.");
       }

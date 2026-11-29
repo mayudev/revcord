@@ -11,7 +11,7 @@ export class DisconnectCommand implements DiscordCommand {
 
   async execute(interaction: CommandInteraction, executor: UniversalExecutor) {
     // Permission check
-    if (interaction.memberPermissions.has(PermissionFlagsBits.Administrator)) {
+    if (interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
       try {
         await executor.disconnect("discord", interaction.channelId);
         await interaction.reply("Channel disconnected successfully.");
@@ -20,8 +20,11 @@ export class DisconnectCommand implements DiscordCommand {
           await interaction.reply("Error! " + e.message);
         } else {
           await interaction.reply("Something went very wrong. Check the logs.");
-          npmlog.error("Discord", "An error occurred while disconnecting channels");
-          npmlog.error("Discord", e);
+          npmlog.error(
+            "Discord",
+            "An error occurred while disconnecting channels",
+          );
+          npmlog.error("Discord", "Error:", e);
         }
       }
     } else {

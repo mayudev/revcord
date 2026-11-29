@@ -1,14 +1,28 @@
-import {Channel, Client as DiscordClient, Message, MessageMentions, TextChannel,} from "discord.js";
+import {
+  Attachment,
+  Channel,
+  Collection,
+  Client as DiscordClient,
+  Message,
+  MessageMentions,
+  Snowflake,
+  TextChannel,
+} from "discord.js";
 import npmlog from "npmlog";
-import { Client as RevoltClient } from "stoat.js";
-import {Main} from "./Main";
-import {Mapping, PartialDiscordMessage, ReplyObject} from "./interfaces";
-import {DiscordChannelPattern, DiscordEmojiPattern, DiscordPingPattern, TrailingNewlines,} from "./util/regex";
-import {RevcordEmbed} from "./util/embeds";
+import { Client, Client as RevoltClient } from "stoat.js";
+import { Main } from "./Main";
+import { Mapping, PartialDiscordMessage, ReplyObject } from "./interfaces";
+import {
+  DiscordChannelPattern,
+  DiscordEmojiPattern,
+  DiscordPingPattern,
+  TrailingNewlines,
+} from "./util/regex";
+import { RevcordEmbed } from "./util/embeds";
 import { parseComponentsV2 } from "./util/components";
-import {checkWebhookPermissions} from "./util/permissions";
-import {truncate} from "./util/truncate";
-import Uploader from 'revolt-uploader';
+import { checkWebhookPermissions } from "./util/permissions";
+import { truncate } from "./util/truncate";
+import Uploader from "revolt-uploader";
 /**
  * This file contains code taking care of things from Discord to Revolt
  * Discord => Revolt
@@ -23,7 +37,7 @@ import Uploader from 'revolt-uploader';
 function formatMessage(
   content: string,
   mentions: MessageMentions,
-  stickerUrl?: string
+  stickerUrl?: string,
 ) {
   let messageString = "";
 
@@ -36,12 +50,12 @@ function formatMessage(
       // reset internal pointer... what is that even
       DiscordEmojiPattern.lastIndex = 0;
 
-      if (dissected !== null) {
+      if (dissected != null && dissected.groups != null) {
         const emojiName = dissected.groups["name"];
         const emojiId = dissected.groups["id"];
 
         if (emojiName && emojiId) {
-          let emojiUrl: string;
+          let emojiUrl: string = "";
 
           // Limit displayed emojis to 5 to reduce spam
           if (i < 5) {
@@ -65,21 +79,22 @@ function formatMessage(
       DiscordPingPattern.lastIndex = 0;
 
       // Extract the mentioned member's ID from ping string
-      if (matched !== null) {
+      if (matched != null && matched.groups != null) {
         const id = matched.groups["id"];
 
         if (id) {
           // Find the member among mentions by ID
-          const match = mentions.members.find((member) => member.id === id);
+          if (mentions.members) {
+            const match = mentions.members.find((member) => member.id === id);
+            // Why? Because if a user is mentioned twice,
+            // mentions collection contains only the first mention.
 
-          // Why? Because if a user is mentioned twice,
-          // mentions collection contains only the first mention.
-
-          if (match) {
-            content = content.replace(
-              ping,
-              `[@${match.user.username}#${match.user.discriminator}]()`
-            );
+            if (match) {
+              content = content.replace(
+                ping,
+                `[@${match.user.username}#${match.user.discriminator}]()`,
+              );
+            }
           }
         }
       }
@@ -110,30 +125,29 @@ function formatMessage(
 /**
  *
  */
-async function uploadAttachments(stoatClient, discordAttachments){
+async function uploadAttachments(
+  stoatClient: Client,
+  discordAttachments: Collection<Snowflake, Attachment>,
+) {
   const uploader = new Uploader(stoatClient);
   let ids = [];
-  try{
+  try {
     for (let [_, element] of discordAttachments) {
       ids.push(await uploader.uploadUrl(element.url, element.name));
     }
   } catch (e) {
     npmlog.warn("Stoat", "Couldn't add attachment to Stoat");
-    npmlog.warn("Stoat", e);
+    npmlog.warn("Stoat", "Error:", e);
   }
   return ids;
 }
 
-async function uploadExternalFile(
-    stoatClient,
-    url: string
-) {
-    const uploader = new Uploader(stoatClient);
+async function uploadExternalFile(stoatClient: Client, url: string) {
+  const uploader = new Uploader(stoatClient);
 
-    const filename =
-        url.split("/").pop()?.split("?")[0] ?? "image";
+  const filename = url.split("/").pop()?.split("?")[0] ?? "image";
 
-    return await uploader.uploadUrl(url, filename);
+  return await uploader.uploadUrl(url, filename);
 }
 
 /**
@@ -145,18 +159,18 @@ async function uploadExternalFile(
 export async function handleDiscordMessage(
   revolt: RevoltClient,
   discord: DiscordClient,
-  message: Message
+  message: Message,
 ) {
   try {
     // Find target Revolt channel
     const target = Main.mappings.find(
-      (mapping) => mapping.discord === message.channelId
+      (mapping) => mapping.discord === message.channelId,
     );
 
     // Bot check
     if (
       target &&
-      message.applicationId !== discord.user.id &&
+      message.applicationId !== discord.user!.id &&
       (!message.author.bot || target.allowBots)
     ) {
       // Prepare masquerade
@@ -167,20 +181,20 @@ export async function handleDiscordMessage(
             (message.author.discriminator.length === 1
               ? ""
               : "#" + message.author.discriminator),
-          32
+          32,
         ),
         avatar: message.author.avatarURL(),
       };
       // Handle replies
       const reference = message.reference;
-      let replyPing: string;
+      let replyPing: string = "";
 
       let replyEmbed: ReplyObject;
 
       if (reference && message.messageSnapshots.size === 0) {
         // Find cross-platform replies
         const crossPlatformReference = Main.revoltCache.find(
-          (cached) => cached.createdMessage === reference.messageId
+          (cached) => cached.createdMessage === reference.messageId,
         );
 
         if (crossPlatformReference) {
@@ -188,7 +202,7 @@ export async function handleDiscordMessage(
         } else {
           // Find same-platform replies
           const samePlatformReference = Main.discordCache.find(
-            (cached) => cached.parentMessage === reference.messageId
+            (cached) => cached.parentMessage === reference.messageId,
           );
 
           if (samePlatformReference) {
@@ -202,28 +216,31 @@ export async function handleDiscordMessage(
             try {
               // Fetch referenced message
               const sourceChannel = await discord.channels.fetch(
-                message.reference.channelId
+                message.reference!.channelId,
               );
 
               if (sourceChannel instanceof TextChannel) {
                 const referenced = await sourceChannel.messages.fetch(
-                  message.reference.messageId
+                  message.reference?.messageId!,
                 );
 
                 // Prepare reply embed
                 const formattedContent = formatMessage(
                   referenced.content,
-                  referenced.mentions
+                  referenced.mentions,
                 );
 
-                const ids = await uploadAttachments(revolt, referenced.attachments);
+                const ids = await uploadAttachments(
+                  revolt,
+                  referenced.attachments,
+                );
                 replyEmbed = {
                   pingable: false,
                   entity:
                     referenced.author.username +
                     "#" +
                     referenced.author.discriminator,
-                  entityImage: referenced.author.avatarURL(),
+                  entityImage: referenced.author.avatarURL()!,
                   content: formattedContent,
                   attachments: ids,
                   embedType: "reply",
@@ -232,15 +249,15 @@ export async function handleDiscordMessage(
                 if (referenced.attachments.first()) {
                   replyEmbed.attachments.push("file");
                   replyEmbed.previewAttachment =
-                    referenced.attachments.first().url;
+                    referenced.attachments.first()!.url;
                 }
               }
             } catch (e) {
               npmlog.warn(
                 "Discord",
-                'Bot lacks the "View message history" permission.'
+                'Bot lacks the "View message history" permission.',
               );
-              npmlog.warn("Discord", e);
+              npmlog.warn("Discord", "Error:", e);
             }
           }
         }
@@ -249,24 +266,27 @@ export async function handleDiscordMessage(
       // Contains forwarded message
       if (message.messageSnapshots.size > 0) {
         const referenced = message.messageSnapshots.at(0);
-        const ids = await uploadAttachments(revolt, referenced.attachments);
+        if (referenced) {
+          const ids = await uploadAttachments(revolt, referenced.attachments);
 
-        // Prepare reply embed
-        const formattedContent = formatMessage(
-          referenced.content,
-          referenced.mentions
-        );
+          // Prepare reply embed
+          const formattedContent = formatMessage(
+            referenced.content,
+            referenced.mentions,
+          );
 
-        replyEmbed = {
-          pingable: false,
-          content: formattedContent,
-          attachments: ids,
-          embedType: "forward",
-        };
+          replyEmbed = {
+            pingable: false,
+            content: formattedContent,
+            attachments: ids,
+            embedType: "forward",
+          };
 
-        if (referenced.attachments.first()) {
-          replyEmbed.attachments.push("file");
-          replyEmbed.previewAttachment = referenced.attachments.first().url;
+          const firstAttachment = referenced.attachments.first();
+          if (firstAttachment) {
+            replyEmbed.attachments.push("file");
+            replyEmbed.previewAttachment = firstAttachment.url;
+          }
         }
       }
 
@@ -288,7 +308,7 @@ export async function handleDiscordMessage(
           : [],
       } as any;
 
-      if (replyEmbed) {
+      if (replyEmbed!) {
         if (typeof messageObject.embeds === "undefined")
           messageObject.embeds = [];
         messageObject.embeds.push({
@@ -302,153 +322,131 @@ export async function handleDiscordMessage(
       }
 
       if (message.embeds.length && message.author.bot) {
-          if (typeof messageObject.embeds === "undefined")
-              messageObject.embeds = [];
+        if (typeof messageObject.embeds === "undefined")
+          messageObject.embeds = [];
 
-          try {
-              const embed = new RevcordEmbed()
-                  .fromDiscord(message.embeds[0])
-                  .toRevolt();
+        try {
+          const embed = new RevcordEmbed()
+            .fromDiscord(message.embeds[0])
+            .toRevolt();
 
-              messageObject.embeds.push(embed);
-          } catch (e) {
-              npmlog.warn("Discord", "Failed to translate embed.");
-              npmlog.warn("Discord", e);
-          }
+          messageObject.embeds.push(embed);
+        } catch (e) {
+          npmlog.warn("Discord", "Failed to translate embed.");
+          npmlog.warn("Discord", "Error:", e);
+        }
       }
 
       const parsed = parseComponentsV2(message);
 
       const revoltChannel = revolt.channels.get(target.revolt);
+      if (!revoltChannel) {
+        npmlog.warn("Revolt", "Channel %s not found", target.revolt);
+        return;
+      }
 
       let firstSentMessage: any = null;
 
-      const ids = await uploadAttachments(
-          revolt,
-          message.attachments
-      );
+      const ids = await uploadAttachments(revolt, message.attachments);
 
       if (parsed.length > 0) {
+        for (const part of parsed) {
+          if (part.type === "text") {
+            if (!part.content!.trim()) continue;
 
-          for (const part of parsed) {
+            const sent = await revoltChannel.sendMessage({
+              content: part.content,
+              masquerade: mask,
+              replies: firstSentMessage ? [] : messageObject.replies,
+            });
 
-              if (part.type === "text") {
+            if (!firstSentMessage) firstSentMessage = sent;
+          } else if (part.type === "image" && part.url) {
+            const attachmentId = await uploadExternalFile(revolt, part.url);
 
-                  if (!part.content.trim())
-                      continue;
+            const sent = await revoltChannel.sendMessage({
+              attachments: [attachmentId],
+              masquerade: mask,
+            });
 
-                  const sent = await revoltChannel.sendMessage({
-                      content: part.content,
-                      masquerade: mask,
-                      replies: firstSentMessage ? [] : messageObject.replies,
-                  });
-
-                  if (!firstSentMessage)
-                      firstSentMessage = sent;
-
-              } else if (part.type === "image") {
-
-                  const attachmentId = await uploadExternalFile(
-                      revolt,
-                      part.url
-                  );
-
-                  const sent = await revoltChannel.sendMessage({
-                      attachments: [attachmentId],
-                      masquerade: mask,
-                  });
-
-                  if (!firstSentMessage)
-                      firstSentMessage = sent;
-
-              }
-
+            if (!firstSentMessage) firstSentMessage = sent;
           }
-
+        }
       } else {
+        const messageString = formatMessage(
+          message.content,
+          message.mentions,
+          stickerUrl,
+        );
 
-          const messageString = formatMessage(
-              message.content,
-              message.mentions,
-              stickerUrl
-          );
+        const attachmentIds = await uploadAttachments(
+          revolt,
+          message.attachments,
+        );
 
-          const attachmentIds = await uploadAttachments(
-              revolt,
-              message.attachments
-          );
+        messageObject.attachments = attachmentIds;
 
-          messageObject.attachments = attachmentIds;
+        messageObject.content = truncate(messageString, 1984);
 
-          messageObject.content = truncate(messageString, 1984);
+        messageObject.attachments = attachmentIds;
 
-          messageObject.attachments = attachmentIds;
+        const sent = await revoltChannel.sendMessage(messageObject);
 
-          const sent = await revoltChannel.sendMessage(messageObject);
-
-          firstSentMessage = sent;
-
+        firstSentMessage = sent;
       }
 
       // Send normal Discord attachments afterwards
       if (ids.length) {
+        const stoatAttachmentLimit = 5;
 
-          const stoatAttachmentLimit = 5;
-
-          while (ids.length) {
-
-              await revoltChannel.sendMessage({
-                  attachments: ids.splice(0, stoatAttachmentLimit),
-                  masquerade: mask,
-              });
-
-          }
-
+        while (ids.length) {
+          await revoltChannel.sendMessage({
+            attachments: ids.splice(0, stoatAttachmentLimit),
+            masquerade: mask,
+          });
+        }
       }
 
       // Cache first message
       if (firstSentMessage) {
-
-          Main.discordCache.push({
-              parentMessage: message.id,
-              parentAuthor: message.author.id,
-              createdMessage: firstSentMessage._id,
-              channelId: target.discord,
-          });
-
+        Main.discordCache.push({
+          parentMessage: message.id,
+          parentAuthor: message.author.id,
+          createdMessage: firstSentMessage._id,
+          channelId: target.discord,
+        });
       }
-
     }
-  } catch (e) {
-      npmlog.warn("Revolt", "Couldn't send a message to Revolt");
+  } catch (e: any) {
+    npmlog.warn("Revolt", "Couldn't send a message to Revolt");
 
-      npmlog.warn(
-        "REVOLT ERROR FULL",
-        JSON.stringify(
-          {
-            name: e?.name,
-            message: e?.message,
-            stack: e?.stack
-          },
-          null,
-          2
-        )
+    npmlog.warn(
+      "REVOLT ERROR FULL",
+      JSON.stringify(
+        {
+          name: e.name,
+          message: e.message!,
+          stack: e.stack!,
+        },
+        null,
+        2,
+      ),
+    );
+
+    if (
+      e &&
+      "response" in e &&
+      e.response &&
+      "status" in e.response &&
+      e.response.status === 403
+    ) {
+      npmlog.error(
+        "Revolt",
+        "It seems the bot doesn't have enough permissions (most likely Masquerade)",
       );
-
-      if (
-        e &&
-        "response" in e &&
-        e.response &&
-        "status" in e.response &&
-        e.response.status === 403
-      ) {
-        npmlog.error(
-          "Revolt",
-          "It seems the bot doesn't have enough permissions (most likely Masquerade)"
-        );
-      }
     }
   }
+}
 
 /**
  * Handle Discord message update and update the relevant message in Revolt
@@ -457,32 +455,32 @@ export async function handleDiscordMessage(
  */
 export async function handleDiscordMessageUpdate(
   revolt: RevoltClient,
-  message: PartialDiscordMessage
+  message: PartialDiscordMessage,
 ) {
   try {
     // Find target Revolt channel
     const target = Main.mappings.find(
-      (mapping) => mapping.discord === message.channelId
+      (mapping) => mapping.discord === message.channelId,
     );
 
     if (target && (target.allowBots || !message.author.bot)) {
       const cachedMessage = Main.discordCache.find(
-        (cached) => cached.parentMessage === message.id
+        (cached) => cached.parentMessage === message.id,
       );
 
       if (cachedMessage) {
         const messageObject = {} as any;
 
-        const messageString = formatMessage(
-            message.content,
-            message.mentions
-        );
+        const messageString = formatMessage(message.content, message.mentions);
 
         if (messageString.length > 0) {
-            messageObject.content = messageString;
+          messageObject.content = messageString;
         }
 
-        messageObject.attachments = await uploadAttachments(revolt, message.attachments);
+        messageObject.attachments = await uploadAttachments(
+          revolt,
+          message.attachments,
+        );
 
         if (message.embeds.length && message.author.bot) {
           if (typeof messageObject.embeds === "undefined")
@@ -497,21 +495,25 @@ export async function handleDiscordMessageUpdate(
           } catch (e) {
             npmlog.warn("Discord", "Failed to translate embed.");
             npmlog.warn("Discord", JSON.stringify(message.embeds[0]));
-            npmlog.warn("Discord", e);
+            npmlog.warn("Discord", "Error:", e);
           }
         }
 
-        const channel = await revolt.channels.get(target.revolt);
-        const messageToEdit = await channel.fetchMessage(
-          cachedMessage.createdMessage
-        );
+        const channel = revolt.channels.get(target.revolt);
+        if (channel) {
+          const messageToEdit = await channel.fetchMessage(
+            cachedMessage.createdMessage,
+          );
 
-        await messageToEdit.edit(messageObject);
+          await messageToEdit.edit(messageObject);
+        } else {
+          npmlog.warn("Revolt", "Failed to edit message %s", message.id);
+        }
       }
     }
   } catch (e) {
     npmlog.error("Revolt", "Failed to edit message");
-    npmlog.error("Discord", e);
+    npmlog.error("Revolt", "Error:", e);
   }
 }
 
@@ -522,31 +524,35 @@ export async function handleDiscordMessageUpdate(
  */
 export async function handleDiscordMessageDelete(
   revolt: RevoltClient,
-  messageId: string
+  messageId: string,
 ) {
   const cachedMessage = Main.discordCache.find(
-    (cached) => cached.parentMessage === messageId
+    (cached) => cached.parentMessage === messageId,
   );
 
   if (cachedMessage) {
     try {
       const target = Main.mappings.find(
-        (mapping) => mapping.discord === cachedMessage.channelId
+        (mapping) => mapping.discord === cachedMessage.channelId,
       );
 
       if (target) {
-        const channel = await revolt.channels.get(target.revolt);
-        const messageToDelete = await channel.fetchMessage(
-          cachedMessage.createdMessage
-        );
+        const channel = revolt.channels.get(target.revolt);
+        if (channel) {
+          const messageToDelete = await channel.fetchMessage(
+            cachedMessage.createdMessage,
+          );
 
-        await messageToDelete.delete();
+          await messageToDelete.delete();
 
-        // TODO remove from cache
+          // TODO remove from cache
+        } else {
+          npmlog.warn("Revolt", "Failed to delete message %s", messageId);
+        }
       }
     } catch (e) {
       npmlog.error("Revolt", "Failed to delete message");
-      npmlog.error("Revolt", e);
+      npmlog.error("Revolt", "Error:", e);
     }
   }
 }
@@ -559,7 +565,7 @@ export async function handleDiscordMessageDelete(
  */
 export async function initiateDiscordChannel(
   channel: Channel,
-  mapping: Mapping
+  mapping: Mapping,
 ) {
   if (channel instanceof TextChannel) {
     await checkWebhookPermissions(channel);
@@ -568,7 +574,7 @@ export async function initiateDiscordChannel(
 
     // Try to find already created webhook
     let webhook = webhooks.find(
-      (wh) => wh.name === "revcord-" + mapping.revolt
+      (wh) => wh.name === "revcord-" + mapping.revolt,
     );
 
     if (!webhook) {
@@ -589,7 +595,7 @@ export async function initiateDiscordChannel(
  */
 export async function unregisterDiscordChannel(
   channel: Channel,
-  mapping: Mapping
+  mapping: Mapping,
 ) {
   if (channel instanceof TextChannel) {
     await checkWebhookPermissions(channel);
@@ -598,7 +604,7 @@ export async function unregisterDiscordChannel(
 
     // Try to find created webhooks
     let webhook = webhooks.find(
-      (wh) => wh.name === "revcord-" + mapping.revolt
+      (wh) => wh.name === "revcord-" + mapping.revolt,
     );
 
     npmlog.info("Discord", "Removing webhook for Discord#" + channel.name);

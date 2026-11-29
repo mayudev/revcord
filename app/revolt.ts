@@ -43,15 +43,16 @@ async function formatMessage(revolt: RevoltClient, message: Message) {
       RevoltPingPattern.lastIndex = 0;
 
       // Extract the mentioned member's ID and look for it in mentions
-      if (matched !== null) {
+      if (matched != null && matched.groups != null) {
         const id = matched.groups["id"];
 
         if (id) {
           const match = message.mentionIds.find((mention) => mention === id);
-
-          const user = message.server.getMember(match);
           if (match) {
-            content = content.replace(ping, `@${user}`);
+            // TODO make this work again
+            // [fetchMember](https://developers.stoat.chat/api-reference/#tag/server-members/GET/servers/{server_id}/members/{member_id}) endpoint is exhibiting undefined behavior
+            // and not returning any data beyond server and user id and joined_at.
+            // Could use fetchMembers, but the design needs to be reevaluated to make it work efficiently on big servers as well.
           }
         }
       }
@@ -65,7 +66,7 @@ async function formatMessage(revolt: RevoltClient, message: Message) {
       const channel = RevoltChannelPattern.exec(mention);
       RevoltChannelPattern.lastIndex = 0;
 
-      if (channel !== null) {
+      if (channel != null && channel.groups != null) {
         const channelId = channel.groups["id"];
         if (channelId) {
           try {
@@ -85,7 +86,7 @@ async function formatMessage(revolt: RevoltClient, message: Message) {
 
       RevoltEmojiPattern.lastIndex = 0;
 
-      if (dissected != null) {
+      if (dissected != null && dissected.groups != null) {
         const emojiId = dissected.groups["id"];
 
         if (emojiId) {
@@ -96,7 +97,7 @@ async function formatMessage(revolt: RevoltClient, message: Message) {
             const REVOLT_ATTACHMENT_URL =
               process.env.REVOLT_ATTACHMENT_URL || "https://autumn.revolt.chat";
             emojiUrl = `${REVOLT_ATTACHMENT_URL}/emojis/${encodeURIComponent(
-              emojiId
+              emojiId,
             )}?width=32&quality=lossless`;
             content = content.replace(emoji, emojiUrl);
           }
@@ -127,14 +128,14 @@ export async function handleRevoltMessage(
   discord: DiscordClient,
   revolt: RevoltClient,
   message: Message,
-  target: Mapping
+  target: Mapping,
 ) {
   try {
     const channel = await discord.channels.fetch(target.discord);
 
     if (channel instanceof TextChannel) {
       const webhook = Main.webhooks.find(
-        (webhook) => webhook.name === "revcord-" + target.revolt
+        (webhook) => webhook.name === "revcord-" + target.revolt,
       );
 
       if (!webhook) {
@@ -147,13 +148,13 @@ export async function handleRevoltMessage(
 
       if (reply_ids) {
         const crossPlatformReference = Main.discordCache.find(
-          (cached) => cached.createdMessage === reply_ids[0]
+          (cached) => cached.createdMessage === reply_ids[0],
         );
 
         if (crossPlatformReference) {
           // Find Discord message that's being replied to
           const referencedMessage = await channel.messages.fetch(
-            crossPlatformReference.parentMessage
+            crossPlatformReference.parentMessage,
           );
 
           // Parse attachments
@@ -173,7 +174,7 @@ export async function handleRevoltMessage(
               referencedMessage.author.username +
               "#" +
               referencedMessage.author.discriminator,
-            entityImage: referencedMessage.author.avatarURL(),
+            entityImage: referencedMessage.author.avatarURL() ?? undefined,
             content: referencedMessage.content,
             originalUrl: referencedMessage.url,
             attachments: attachments ? attachments : [],
@@ -184,25 +185,27 @@ export async function handleRevoltMessage(
         } else {
           try {
             const channel = revolt.channels.get(target.revolt);
-            const message = await channel.fetchMessage(reply_ids[0]);
+            const message = await channel?.fetchMessage(reply_ids[0]);
 
-            // Parse attachments
-            let attachments: AttachmentType[] = [];
+            if (message) {
+              // Parse attachments
+              let attachments: AttachmentType[] = [];
 
-            if (message.attachments !== null) {
-              attachments.push("file");
+              if (message?.attachments !== null) {
+                attachments.push("file");
+              }
+
+              const replyObject: ReplyObject = {
+                pingable: false,
+                entity: message.author?.username ?? "",
+                entityImage: message.author?.avatarURL,
+                content: message.content.toString(),
+                attachments: attachments ? attachments : [],
+                embedType: "reply",
+              };
+
+              reply = replyObject;
             }
-
-            const replyObject: ReplyObject = {
-              pingable: false,
-              entity: message.author.username,
-              entityImage: message.author.avatarURL,
-              content: message.content.toString(),
-              attachments: attachments ? attachments : [],
-              embedType: "reply",
-            };
-
-            reply = replyObject;
           } catch {}
         }
       }
@@ -210,50 +213,50 @@ export async function handleRevoltMessage(
       let messageString = await formatMessage(revolt, message);
 
       let embed =
-        reply &&
+        reply! &&
         new EmbedBuilder()
           .setColor("#5875e8")
-          .setAuthor({ name: reply.entity, iconURL: reply.entityImage });
+          .setAuthor({ name: reply.entity! /* , iconURL: reply.entityImage*/ });
 
       // Add original message URL and content
-      if (reply && reply.content) {
+      if (reply! && reply.content) {
         if (reply.originalUrl) {
           embed?.setDescription(
-            `[**Reply to:**](${reply.originalUrl}) ` + reply.content
+            `[**Reply to:**](${reply.originalUrl}) ` + reply.content,
           );
         } else {
           embed?.setDescription(`**Reply to**: ` + reply.content);
         }
-      } else if (reply && reply.originalUrl) {
+      } else if (reply! && reply.originalUrl) {
         embed?.setDescription(`[**Reply to**](${reply.originalUrl})`);
       }
 
       // Add attachments field
-      if (reply && reply.attachments.length > 0) {
+      if (reply! && reply.attachments.length > 0) {
         embed?.setFooter({
           text: "contains " + reply.attachments.map((a) => a + " "),
         });
       }
 
-      const avatarURL = message.author.avatarURL;
+      const avatarURL = message.author?.avatarURL;
 
       await sendDiscordMessage(
         webhook,
         {
           messageId: message.id,
-          authorId: message.authorId,
+          authorId: message.authorId!,
           channelId: message.channelId,
         },
         messageString,
-        message.author.username,
-        avatarURL,
+        message.author?.username ?? "",
+        avatarURL ?? "",
         embed,
-        false
+        false,
       );
     }
   } catch (e) {
     npmlog.error("Discord", "Couldn't send a message to Discord");
-    npmlog.error("Discord", e);
+    npmlog.error("Discord", "Error:", e);
   }
 }
 
@@ -273,8 +276,8 @@ export async function sendDiscordMessage(
   content: string,
   username: string,
   avatarURL: string,
-  embed: EmbedBuilder,
-  allowUserPing: boolean
+  embed: EmbedBuilder | null,
+  allowUserPing: boolean,
 ) {
   const webhookMessage = await webhook.send({
     content,
@@ -301,22 +304,22 @@ export async function sendDiscordMessage(
  */
 export async function handleRevoltMessageUpdate(
   revolt: RevoltClient,
-  message: Message
+  message: Message,
 ) {
   // Find target Discord channel
   const target = Main.mappings.find(
-    (mapping) => mapping.revolt === message.channelId
+    (mapping) => mapping.revolt === message.channelId,
   );
 
   if (target) {
     try {
       const cachedMessage = Main.revoltCache.find(
-        (cached) => cached.parentMessage === message.id
+        (cached) => cached.parentMessage === message.id,
       );
 
       if (cachedMessage) {
         const webhook = Main.webhooks.find(
-          (webhook) => webhook.name === "revcord-" + target.revolt
+          (webhook) => webhook.name === "revcord-" + target.revolt,
         );
 
         if (webhook) {
@@ -329,7 +332,7 @@ export async function handleRevoltMessageUpdate(
       }
     } catch (e) {
       npmlog.error("Discord", "Failed to edit message");
-      npmlog.error("Discord", e);
+      npmlog.error("Discord", "Error:", e);
     }
   }
 }
@@ -341,22 +344,22 @@ export async function handleRevoltMessageUpdate(
  */
 export async function handleRevoltMessageDelete(
   revolt: RevoltClient,
-  messageId: string
+  messageId: string,
 ) {
   // Find target Discord channel
   const cachedMessage = Main.revoltCache.find(
-    (cached) => cached.parentMessage === messageId
+    (cached) => cached.parentMessage === messageId,
   );
 
   if (cachedMessage) {
     try {
       const target = Main.mappings.find(
-        (mapping) => mapping.revolt === cachedMessage.channelId
+        (mapping) => mapping.revolt === cachedMessage.channelId,
       );
 
       if (target) {
         const webhook = Main.webhooks.find(
-          (webhook) => webhook.name === "revcord-" + target.revolt
+          (webhook) => webhook.name === "revcord-" + target.revolt,
         );
 
         if (webhook) {
@@ -367,7 +370,7 @@ export async function handleRevoltMessageDelete(
       }
     } catch (e) {
       npmlog.error("Discord", "Failed to delete message");
-      npmlog.error("Discord", e);
+      npmlog.error("Discord", "Error:", e);
     }
   }
 }

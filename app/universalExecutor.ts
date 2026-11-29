@@ -20,7 +20,10 @@ export type Platforms = "discord" | "revolt";
 
 // I've commited chuunibyou with this name
 export default class UniversalExecutor {
-  constructor(private discord: DiscordClient, private revolt: RevoltClient) {}
+  constructor(
+    private discord: DiscordClient,
+    private revolt: RevoltClient,
+  ) {}
 
   /**
    * Create a new bridge
@@ -44,7 +47,7 @@ export default class UniversalExecutor {
         }
       });
 
-      if (!target) throw new ConnectionError("Revolt channel not found.");
+      if (!target!) throw new ConnectionError("Revolt channel not found.");
       else {
         revoltTarget = target.id;
         revoltChannelName = target.name;
@@ -93,12 +96,12 @@ export default class UniversalExecutor {
     // Try to find if an existing mapping already exists
     const existingMapping = Main.mappings.find(
       (mapping) =>
-        mapping.discord === discordTarget || mapping.revolt === revoltTarget
+        mapping.discord === discordTarget || mapping.revolt === revoltTarget,
     );
 
     if (existingMapping) {
       throw new ConnectionError(
-        "Either the Revolt or Discord channel is already bridged. Use the `disconnect` command and then try again."
+        "Either the Revolt or Discord channel is already bridged. Use the `disconnect` command and then try again.",
       );
     }
 
@@ -124,12 +127,12 @@ export default class UniversalExecutor {
       // Push into memory
       Main.mappings.push(mapping);
     } catch (e) {
-      npmlog.error("Discord", e);
+      npmlog.error("Discord", "Error:", e);
       if (e instanceof InsufficientPermissionsError) {
         throw new ConnectionError(e.message);
       } else {
         throw new ConnectionError(
-          "An unexpected error occurred while setting up the webhook. Check the console for details."
+          "An unexpected error occurred while setting up the webhook. Check the console for details.",
         );
       }
     }
@@ -143,12 +146,12 @@ export default class UniversalExecutor {
   async disconnect(platform: Platforms, channelId: string) {
     if (platform === "discord") {
       const mapping = Main.mappings.find(
-        (mapping) => mapping.discord === channelId
+        (mapping) => mapping.discord === channelId,
       );
       const match = Main.mappings
         .map((mapping) => mapping.discord)
         .indexOf(channelId);
-      if (match > -1) {
+      if (match > -1 && mapping) {
         // Remove the mapping from memory
         Main.mappings.splice(match, 1);
 
@@ -157,6 +160,9 @@ export default class UniversalExecutor {
 
         // And remove the webhook
         const channel = await this.discord.channels.fetch(mapping.discord);
+        if (!channel) {
+          throw new Error("Could not find channel");
+        }
         await unregisterDiscordChannel(channel, mapping);
 
         /*
@@ -171,13 +177,13 @@ export default class UniversalExecutor {
       return;
     } else if (platform === "revolt") {
       const mapping = Main.mappings.find(
-        (mapping) => mapping.revolt === channelId
+        (mapping) => mapping.revolt === channelId,
       );
       const match = Main.mappings
         .map((mapping) => mapping.revolt)
         .indexOf(channelId);
 
-      if (match > -1) {
+      if (match > -1 && mapping) {
         // Remove the mapping from memory
         Main.mappings.splice(match, 1);
 
@@ -186,6 +192,9 @@ export default class UniversalExecutor {
 
         // And remove the webhook
         const channel = await this.discord.channels.fetch(mapping.discord);
+        if (!channel) {
+          throw new Error("Could not find channel");
+        }
         await unregisterDiscordChannel(channel, mapping);
       } else {
         throw new ConnectionError("This channel isn't connected to anything.");
@@ -230,7 +239,7 @@ export default class UniversalExecutor {
             discordChannel: target.discord,
             revoltChannel: target.revolt,
           },
-        }
+        },
       );
 
       if (affectedRows[0] === 0) {
@@ -249,10 +258,10 @@ export default class UniversalExecutor {
    */
   async pingDiscordUser(
     revoltMessage: RevoltMessage,
-    username: string
+    username: string,
   ): Promise<string> {
     const target = Main.mappings.find(
-      (mapping) => mapping.revolt === revoltMessage.channelId
+      (mapping) => mapping.revolt === revoltMessage.channelId,
     );
 
     if (target) {
@@ -266,13 +275,13 @@ export default class UniversalExecutor {
         const user = this.discord.users.cache.find(
           (user) =>
             user.username.toLowerCase() === query ||
-            user.username.toLowerCase() + "#" + user.discriminator === query
+            user.username.toLowerCase() + "#" + user.discriminator === query,
         );
 
         if (user) {
           // Find webhook
           const webhook = Main.webhooks.find(
-            (webhook) => webhook.name === "revcord-" + target.revolt
+            (webhook) => webhook.name === "revcord-" + target.revolt,
           );
 
           if (!webhook) {
@@ -280,20 +289,20 @@ export default class UniversalExecutor {
           }
 
           // Send message
-          const avatarURL = revoltMessage.author.avatarURL;
+          const avatarURL = revoltMessage!.author!.avatarURL;
 
           await sendDiscordMessage(
             webhook,
             {
               messageId: revoltMessage.id,
-              authorId: revoltMessage.authorId,
+              authorId: revoltMessage.authorId!,
               channelId: revoltMessage.channelId,
             },
             `<@${user.id}>`,
-            revoltMessage.author.username,
+            revoltMessage!.author!.username,
             avatarURL,
             null,
-            true
+            true,
           );
 
           return user.username + "#" + user.discriminator;
@@ -304,5 +313,6 @@ export default class UniversalExecutor {
     } else {
       throw new EntityNotFoundError("This channel is not connected.");
     }
+    return "";
   }
 }

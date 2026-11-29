@@ -12,7 +12,7 @@ export class ListConnectionsCommand implements RevoltCommand {
   async execute(
     message: Message,
     args: string,
-    executor: universalExecutor
+    executor: universalExecutor,
   ): Promise<void> {
     try {
       const connections = await executor.connections();
@@ -44,7 +44,7 @@ Bots allowed: ${connection.allowBots ? "yes" : "no"}
       });
     } catch (e) {
       npmlog.error("Discord", "An error occurred while fetching connections");
-      npmlog.error("Discord", e);
+      npmlog.error("Discord", "Error:", e);
 
       await message.reply("An error happened. Check logs.");
     }

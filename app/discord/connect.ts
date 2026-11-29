@@ -1,25 +1,33 @@
 import { SlashCommandBuilder } from "@discordjs/builders";
 import { DiscordCommand } from "../interfaces";
 import UniversalExecutor, { ConnectionError } from "../universalExecutor";
-import { CommandInteraction, PermissionFlagsBits } from "discord.js";
+import {
+  CacheType,
+  ChatInputCommandInteraction,
+  CommandInteraction,
+  PermissionFlagsBits,
+} from "discord.js";
 import npmlog from "npmlog";
 
 export class ConnectCommand implements DiscordCommand {
   data = new SlashCommandBuilder()
     .setName("connect")
     .setDescription(
-      "Connect this Discord channel to a specified Revolt channel"
+      "Connect this Discord channel to a specified Revolt channel",
     )
     .addStringOption((option) =>
       option
         .setName("channel")
         .setDescription("Revolt channel ID or name")
-        .setRequired(true)
+        .setRequired(true),
     );
 
-  async execute(interaction: CommandInteraction, executor: UniversalExecutor) {
+  async execute(
+    interaction: ChatInputCommandInteraction,
+    executor: UniversalExecutor,
+  ) {
     // Argument check
-    let target = interaction.options.get("channel").value;
+    let target = interaction.options.get("channel")?.value;
 
     if (!target || typeof target !== "string") {
       await interaction.reply({
@@ -29,7 +37,7 @@ export class ConnectCommand implements DiscordCommand {
     }
 
     // Permission check
-    if (interaction.memberPermissions.has(PermissionFlagsBits.Administrator)) {
+    if (interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
       try {
         await executor.connect(interaction.channelId, target);
         await interaction.reply("Channels are now connected!");
@@ -40,9 +48,9 @@ export class ConnectCommand implements DiscordCommand {
           await interaction.reply("Something went very wrong. Check the logs.");
           npmlog.error(
             "Discord",
-            "An error occurred while connecting channels"
+            "An error occurred while connecting channels",
           );
-          npmlog.error("Discord", e);
+          npmlog.error("Discord", "Error:", e);
         }
       }
     } else {

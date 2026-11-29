@@ -13,13 +13,13 @@ export class AllowBotsCommand implements RevoltCommand {
   async execute(
     message: Message,
     args: string,
-    executor: UniversalExecutor
+    executor: UniversalExecutor,
   ): Promise<void> {
     // Permission check
-    if (message.channel.server.owner.id === message.authorId) {
+    if (message.channel?.server?.owner?.id === message.authorId) {
       try {
         const target = Main.mappings.find(
-          (mapping) => mapping.revolt === message.channelId
+          (mapping) => mapping.revolt === message.channelId,
         );
 
         if (target) {
@@ -27,7 +27,7 @@ export class AllowBotsCommand implements RevoltCommand {
           await message.reply(
             `Forwarding of bot messages has been ${
               state ? "enabled" : "disabled"
-            }.`
+            }.`,
           );
         } else {
           throw new ConnectionError("This channel is not connected!");
@@ -38,7 +38,7 @@ export class AllowBotsCommand implements RevoltCommand {
         } else {
           await message.reply("Something went very wrong. Check the logs.");
           npmlog.error("Revolt", "An error occurred while toggling bots");
-          npmlog.error("Revolt", e);
+          npmlog.error("Revolt", "Error:", e);
         }
       }
     } else {

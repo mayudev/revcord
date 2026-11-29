@@ -12,11 +12,11 @@ export class DisconnectCommand implements RevoltCommand {
   async execute(
     message: Message,
     args: string,
-    executor: universalExecutor
+    executor: universalExecutor,
   ): Promise<void> {
     // Permission check
     // For now, allow only the owner to access
-    if (message.channel.server.owner.id === message.authorId) {
+    if (message.channel?.server?.owner?.id === message.authorId) {
       try {
         await executor.disconnect("revolt", message.channelId);
         await message.reply("Channel disconnected successfully.");
@@ -27,9 +27,9 @@ export class DisconnectCommand implements RevoltCommand {
           await message.reply("Something went very wrong. Check the logs.");
           npmlog.error(
             "Revolt",
-            "An error occurred while disconnecting channels"
+            "An error occurred while disconnecting channels",
           );
-          npmlog.error("Revolt", e);
+          npmlog.error("Revolt", "Error:", e);
         }
       }
     } else {
