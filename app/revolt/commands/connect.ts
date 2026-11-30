@@ -1,12 +1,13 @@
-import { RevoltCommand } from "../interfaces";
-import universalExecutor, { ConnectionError } from "../universalExecutor";
-import npmlog from "npmlog";
+import { RevoltCommand } from "../../models/interfaces";
+import universalExecutor, { ConnectionError } from "../../universalExecutor";
 import { Message } from "stoat.js";
+import npmlog from "npmlog";
 
-export class DisconnectCommand implements RevoltCommand {
+export class ConnectCommand implements RevoltCommand {
   data = {
-    name: "disconnect",
-    description: "Disconnect this channel from Discord",
+    name: "connect",
+    description: "Connect this Revolt channel to a specified Discord channel",
+    usage: "rc!connect <Discord channel ID or name>",
   };
 
   async execute(
@@ -14,12 +15,18 @@ export class DisconnectCommand implements RevoltCommand {
     args: string,
     executor: universalExecutor,
   ): Promise<void> {
+    const target = args;
+
+    if (!args) {
+      await message.reply("Error! You didn't provide a channel");
+      return;
+    }
+
     // Permission check
-    // For now, allow only the owner to access
     if (message.channel?.server?.owner?.id === message.authorId) {
       try {
-        await executor.disconnect("revolt", message.channelId);
-        await message.reply("Channel disconnected successfully.");
+        await executor.connect(target, message.channelId);
+        await message.reply("Channels are now connected!");
       } catch (e) {
         if (e instanceof ConnectionError) {
           await message.reply("Error! " + e.message);

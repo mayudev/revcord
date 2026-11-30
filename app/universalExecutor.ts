@@ -5,9 +5,12 @@ import {
   Channel,
   Message as RevoltMessage,
 } from "stoat.js";
-import { initiateDiscordChannel, unregisterDiscordChannel } from "./discord";
+import {
+  initiateDiscordChannel,
+  unregisterDiscordChannel,
+} from "./discord/registration";
 import { InsufficientPermissionsError } from "./errors";
-import { ConnectionPair, Mapping } from "./interfaces";
+import { ConnectionPair, Mapping } from "./models/interfaces";
 import { Main } from "./Main";
 import { MappingModel } from "./models/Mapping";
 import { sendDiscordMessage } from "./revolt";

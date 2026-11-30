@@ -1,4 +1,4 @@
-import { Model, InferAttributes, InferCreationAttributes } from "sequelize";
+import { Model } from "sequelize";
 
 export class MappingModel extends Model {
   declare id: number;

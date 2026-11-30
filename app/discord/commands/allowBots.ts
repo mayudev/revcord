@@ -1,7 +1,7 @@
 import { SlashCommandBuilder } from "@discordjs/builders";
-import { DiscordCommand } from "../interfaces";
-import { Main } from "../Main";
-import universalExecutor, { ConnectionError } from "../universalExecutor";
+import { DiscordCommand } from "../../models/interfaces";
+import { Main } from "../../Main";
+import universalExecutor, { ConnectionError } from "../../universalExecutor";
 import { CommandInteraction, CacheType, PermissionFlagsBits } from "discord.js";
 import npmlog from "npmlog";
 

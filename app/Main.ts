@@ -4,7 +4,7 @@ import npmlog from "npmlog";
 import { DataTypes, Sequelize } from "sequelize";
 
 import { Bot } from "./Bot";
-import { CachedMessage, Mapping } from "./interfaces";
+import { CachedMessage, Mapping } from "./models/interfaces";
 import { MappingModel } from "./models/Mapping";
 import getMappings from "./util/mappings";
 

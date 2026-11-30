@@ -12,22 +12,22 @@ import {
   handleDiscordMessage,
   handleDiscordMessageDelete,
   handleDiscordMessageUpdate,
-  initiateDiscordChannel,
 } from "./discord";
 import {
   handleRevoltMessage,
   handleRevoltMessageDelete,
   handleRevoltMessageUpdate,
 } from "./revolt";
-import { registerSlashCommands } from "./discord/slash";
+import { registerSlashCommands } from "./discord/commands/slash";
 import {
   DiscordCommand,
   PartialDiscordMessage,
   RevoltCommand,
-} from "./interfaces";
-import { slashCommands } from "./discord/commands";
+} from "./models/interfaces";
+import { slashCommands } from "./discord/commands/commands";
 import UniversalExecutor from "./universalExecutor";
-import { revoltCommands } from "./revolt/commands";
+import { revoltCommands } from "./revolt/commands/commands";
+import { initiateDiscordChannel } from "./discord/registration";
 
 export class Bot {
   private discord: DiscordClient;

@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "paths": { "*": ["./*"] },
+    "paths": { "app/*": ["./app/*"] },
     "module": "nodenext",
     "outDir": "build",
     "target": "es2022",

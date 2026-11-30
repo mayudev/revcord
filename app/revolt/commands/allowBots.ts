@@ -1,8 +1,8 @@
-import UniversalExecutor, { ConnectionError } from "../universalExecutor";
+import UniversalExecutor, { ConnectionError } from "../../universalExecutor";
 import { Message } from "stoat.js";
-import { RevoltCommand } from "../interfaces";
+import { RevoltCommand } from "../../models/interfaces";
 import npmlog from "npmlog";
-import { Main } from "../Main";
+import { Main } from "../../Main";
 
 export class AllowBotsCommand implements RevoltCommand {
   data = {

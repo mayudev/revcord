@@ -11,7 +11,7 @@ import {
   User,
 } from "discord.js";
 import { Message } from "stoat.js";
-import UniversalExecutor from "./universalExecutor";
+import UniversalExecutor from "../universalExecutor";
 
 export interface Mapping {
   discord: string;
@@ -23,7 +23,7 @@ export interface DiscordCommand {
   data: SlashCommandBuilder | SlashCommandOptionsOnlyBuilder;
   execute(
     interaction: CommandInteraction,
-    executor: UniversalExecutor
+    executor: UniversalExecutor,
   ): Promise<void>;
 }
 
@@ -38,7 +38,7 @@ export interface RevoltCommand {
   execute(
     message: Message,
     args: string,
-    executor: UniversalExecutor
+    executor: UniversalExecutor,
   ): Promise<void>;
 }
 

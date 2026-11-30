@@ -1,7 +1,9 @@
-import universalExecutor, { EntityNotFoundError } from "../universalExecutor";
+import universalExecutor, {
+  EntityNotFoundError,
+} from "../../universalExecutor";
 import npmlog from "npmlog";
 import { Message } from "stoat.js";
-import { RevoltCommand } from "../interfaces";
+import { RevoltCommand } from "../../models/interfaces";
 
 export class PingCommand implements RevoltCommand {
   data = {

@@ -6,7 +6,7 @@ import {
   PermissionFlagsBits,
 } from "discord.js";
 import npmlog from "npmlog";
-import { DiscordCommand } from "../interfaces";
+import { DiscordCommand } from "../../models/interfaces";
 
 export class ListConnectionsCommand implements DiscordCommand {
   data = new SlashCommandBuilder()

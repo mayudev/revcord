@@ -1,6 +1,5 @@
 import {
   Attachment,
-  Channel,
   Collection,
   Client as DiscordClient,
   Message,
@@ -9,20 +8,19 @@ import {
   TextChannel,
 } from "discord.js";
 import npmlog from "npmlog";
+import Uploader from "revolt-uploader";
 import { Client, Client as RevoltClient } from "stoat.js";
 import { Main } from "./Main";
-import { Mapping, PartialDiscordMessage, ReplyObject } from "./interfaces";
+import { PartialDiscordMessage, ReplyObject } from "./models/interfaces";
+import { parseComponentsV2 } from "./util/components";
+import { RevcordEmbed } from "./util/embeds";
 import {
   DiscordChannelPattern,
   DiscordEmojiPattern,
   DiscordPingPattern,
   TrailingNewlines,
 } from "./util/regex";
-import { RevcordEmbed } from "./util/embeds";
-import { parseComponentsV2 } from "./util/components";
-import { checkWebhookPermissions } from "./util/permissions";
 import { truncate } from "./util/truncate";
-import Uploader from "revolt-uploader";
 /**
  * This file contains code taking care of things from Discord to Revolt
  * Discord => Revolt
@@ -553,79 +551,6 @@ export async function handleDiscordMessageDelete(
     } catch (e) {
       npmlog.error("Stoat", "Failed to delete message");
       npmlog.error("Stoat", "Error:", e);
-    }
-  }
-}
-
-/**
- * Initialize webhook in a Discord channel
- * @param channel A Discord channel
- * @param mapping A mapping pair
- * @throws
- */
-export async function initiateDiscordChannel(
-  channel: Channel,
-  mapping: Mapping,
-) {
-  if (channel instanceof TextChannel) {
-    const selfMember = channel.guild.members.me;
-    if (!selfMember) {
-      throw new Error("Bot member not found");
-    }
-
-    await checkWebhookPermissions(channel, selfMember);
-
-    const webhooks = await channel.fetchWebhooks();
-
-    // Try to find already created webhook
-    let webhook = webhooks.find(
-      (wh) => wh.name === "revcord-" + mapping.revolt,
-    );
-
-    if (!webhook) {
-      npmlog.info("Discord", "Creating webhook for Discord#" + channel.name);
-
-      // No webhook found, create one
-      webhook = await channel.createWebhook({
-        name: `revcord-${mapping.revolt}`,
-      });
-    }
-
-    Main.webhooks.push(webhook);
-  }
-}
-
-/**
- * Unregister a Discord channel (when disconnecting)
- */
-export async function unregisterDiscordChannel(
-  channel: Channel,
-  mapping: Mapping,
-) {
-  if (channel instanceof TextChannel) {
-    const selfMember = channel.guild.members.me;
-    if (!selfMember) {
-      throw new Error("Bot member not found");
-    }
-
-    await checkWebhookPermissions(channel, selfMember);
-
-    const webhooks = await channel.fetchWebhooks();
-
-    // Try to find created webhooks
-    let webhook = webhooks.find(
-      (wh) => wh.name === "revcord-" + mapping.revolt,
-    );
-
-    npmlog.info("Discord", "Removing webhook for Discord#" + channel.name);
-
-    // Remove the webhook
-    if (webhook) {
-      await webhook.delete();
-
-      // Remove from memory
-      const i = Main.webhooks.indexOf(webhook);
-      Main.webhooks.splice(i, 1);
     }
   }
 }

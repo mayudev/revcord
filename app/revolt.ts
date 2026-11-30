@@ -11,7 +11,7 @@ import {
   Mapping,
   ReplyObject,
   RevoltSourceParams,
-} from "./interfaces";
+} from "./models/interfaces";
 import { Main } from "./Main";
 import {
   RevoltChannelPattern,

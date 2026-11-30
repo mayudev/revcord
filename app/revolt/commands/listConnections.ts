@@ -1,5 +1,5 @@
-import { RevoltCommand } from "../interfaces";
-import universalExecutor from "../universalExecutor";
+import { RevoltCommand } from "../../models/interfaces";
+import universalExecutor from "../../universalExecutor";
 import npmlog from "npmlog";
 import { Message, API } from "stoat.js";
 
