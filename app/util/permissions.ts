@@ -1,4 +1,9 @@
-import { Channel, PermissionFlagsBits, TextChannel } from "discord.js";
+import {
+  Channel,
+  GuildMember,
+  PermissionFlagsBits,
+  TextChannel,
+} from "discord.js";
 import { InsufficientPermissionsError } from "../errors";
 
 /**
@@ -6,13 +11,10 @@ import { InsufficientPermissionsError } from "../errors";
  * to manage webhooks in the specific server and channel.
  * Otherwise, it throws an [InsufficientPermissionsError].
  */
-export async function checkWebhookPermissions(channel: TextChannel) {
-  const selfMember = channel.guild.members.me;
-
-  if (!selfMember) {
-    throw new Error("Can't find selfMember on Discord");
-  }
-
+export async function checkWebhookPermissions(
+  channel: TextChannel,
+  selfMember: GuildMember,
+) {
   // Server-wide permission check
   if (
     !selfMember.permissions.has(PermissionFlagsBits.ManageWebhooks) ||

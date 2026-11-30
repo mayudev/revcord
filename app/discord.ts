@@ -568,7 +568,12 @@ export async function initiateDiscordChannel(
   mapping: Mapping,
 ) {
   if (channel instanceof TextChannel) {
-    await checkWebhookPermissions(channel);
+    const selfMember = channel.guild.members.me;
+    if (!selfMember) {
+      throw new Error("Bot member not found");
+    }
+
+    await checkWebhookPermissions(channel, selfMember);
 
     const webhooks = await channel.fetchWebhooks();
 
@@ -598,7 +603,12 @@ export async function unregisterDiscordChannel(
   mapping: Mapping,
 ) {
   if (channel instanceof TextChannel) {
-    await checkWebhookPermissions(channel);
+    const selfMember = channel.guild.members.me;
+    if (!selfMember) {
+      throw new Error("Bot member not found");
+    }
+
+    await checkWebhookPermissions(channel, selfMember);
 
     const webhooks = await channel.fetchWebhooks();
 
