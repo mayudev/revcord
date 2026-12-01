@@ -1,4 +1,4 @@
-import { Component, ComponentType } from "app/models/Message";
+import { Component, ComponentType } from "app/universal/Message";
 
 export class TextComponent extends Component {
   private _contents: string;

@@ -8,6 +8,12 @@ export enum TraitType {
   REPLY,
   ATTACHMENT,
   EMBED,
+  LOCAL_REPLY,
+}
+
+export enum Platform {
+  STOAT,
+  DISCORD,
 }
 
 // Component is an abstract message component which can get translated to text content.
@@ -31,9 +37,16 @@ export abstract class Component {
 export abstract class Trait {
   private _type: TraitType;
 
+  constructor(type: TraitType) {
+    this._type = type;
+  }
+
   public get type() {
     return this._type;
   }
+
+  abstract toStoatEntity(): unknown;
+  abstract toDiscordEntity(): unknown;
 }
 
 // UniversalMessage is a message class that can get translated into both Stoat and Discord messages.
@@ -42,13 +55,18 @@ export class UniversalMessage {
   private _components: Component[];
   private _traits: Trait[];
 
-  constructor(components: Component[], traits: Trait[]) {
-    this._components = components;
-    this._traits = traits;
-  }
+  constructor() {}
 
   appendComponent(component: Component) {
     this._components.push(component);
+  }
+
+  appendTrait(trait: Trait) {
+    this._traits.push(trait);
+  }
+
+  appendTraits(trait: Trait[]) {
+    this._traits.push(...trait);
   }
 
   get components() {

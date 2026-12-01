@@ -1,6 +1,6 @@
-import { Component, ComponentType } from "app/models/Message";
+import { Component, ComponentType } from "app/universal/Message";
 
-export class MentionComponent extends Component {
+export class EmojiComponent extends Component {
   private _url: string;
 
   constructor(url: string) {
