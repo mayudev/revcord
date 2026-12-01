@@ -1,9 +1,6 @@
-import { Model, InferAttributes, InferCreationAttributes } from "sequelize";
+import { Model } from "sequelize";
 
-export class MappingModel extends Model<
-  InferAttributes<MappingModel>,
-  InferCreationAttributes<MappingModel>
-> {
+export class MappingModel extends Model {
   declare id: number;
   declare discordChannel: string;
   declare revoltChannel: string;

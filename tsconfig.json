@@ -1,16 +1,17 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
-    "baseUrl": "./",
+    "paths": { "app/*": ["./app/*"] },
+    "module": "nodenext",
     "outDir": "build",
-    "target": "es6",
+    "target": "es2022",
     "allowJs": true,
     "checkJs": true,
     "esModuleInterop": true,
-    "moduleResolution": "node",
+    "moduleResolution": "node16",
     "lib": ["es2021"],
     "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "strictPropertyInitialization": false,
   },
-  "include": ["index.ts", "app/**/*.ts"]
+  "include": ["index.ts", "app/**/*.ts"],
 }
