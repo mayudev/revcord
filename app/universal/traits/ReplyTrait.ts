@@ -1,9 +1,11 @@
 import { Trait, TraitType } from "../Message";
+import { AttachmentTrait } from "./AttachmentTrait";
 
 export class ReplyTrait extends Trait {
   private _username: string;
   private _avatarURL: string;
   private _content: string;
+  private _attachment?: AttachmentTrait;
 
   constructor() {
     super(TraitType.REPLY);
@@ -21,6 +23,11 @@ export class ReplyTrait extends Trait {
 
   setContent(content: string): this {
     this._content = content;
+    return this;
+  }
+
+  setAttachment(attachment: AttachmentTrait): this {
+    this._attachment = attachment;
     return this;
   }
 

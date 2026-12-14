@@ -5,6 +5,7 @@ import { Client, Message, TextChannel } from "discord.js";
 import { DiscordMessageProcessor } from "./DiscordMessageProcessor";
 import { ReplyTrait } from "app/universal/traits/ReplyTrait";
 import npmlog from "npmlog";
+import { AttachmentTrait } from "app/universal/traits/AttachmentTrait";
 
 export class ReplyProcessor extends DiscordMessageProcessor {
   constructor(client: Client) {
@@ -51,12 +52,18 @@ export class ReplyProcessor extends DiscordMessageProcessor {
 
               // TODO format content in a similar manner
               const formattedContent = referenced.content;
-              // TODO attachments
 
               const reply = new ReplyTrait()
                 .setContent(formattedContent)
                 .setAvatarURL(referenced.author.avatarURL()!)
                 .setUsername(referenced.author.username);
+
+              if (referenced.attachments.first() != null) {
+                const attachment = new AttachmentTrait().setUrl(
+                  referenced.attachments.first()!.url,
+                );
+                reply.setAttachment(attachment);
+              }
 
               traits.push(reply);
             }
