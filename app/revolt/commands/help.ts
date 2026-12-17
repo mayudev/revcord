@@ -1,6 +1,6 @@
-import { RevoltCommand } from "../interfaces";
-import universalExecutor from "../universalExecutor";
-import { Message } from "revolt.js/dist/maps/Messages";
+import { RevoltCommand } from "../../models/interfaces";
+import universalExecutor from "../../universalExecutor";
+import { Message } from "stoat.js";
 import { revoltCommands } from "./commands";
 
 export class HelpCommand implements RevoltCommand {
@@ -12,7 +12,7 @@ export class HelpCommand implements RevoltCommand {
   async execute(
     message: Message,
     args: string,
-    executor: universalExecutor
+    executor: universalExecutor,
   ): Promise<void> {
     let markup = `
 ### Command reference
@@ -28,7 +28,7 @@ ${command.data.usage ? "Usage: `" + command.data.usage + "`\n" : ""}`;
 
     markup += ` >[Source code](https://github.com/mayudev/revcord)`;
 
-    message.channel.sendMessage({
+    message.channel?.sendMessage({
       embeds: [
         {
           title: "Revcord",

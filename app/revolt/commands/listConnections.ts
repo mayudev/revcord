@@ -1,8 +1,7 @@
-import { RevoltCommand } from "../interfaces";
-import universalExecutor from "../universalExecutor";
+import { RevoltCommand } from "../../models/interfaces";
+import universalExecutor from "../../universalExecutor";
 import npmlog from "npmlog";
-import { Message } from "revolt.js/dist/maps/Messages";
-import type { SendableEmbed } from "revolt-api";
+import { Message, API } from "stoat.js";
 
 export class ListConnectionsCommand implements RevoltCommand {
   data = {
@@ -13,12 +12,12 @@ export class ListConnectionsCommand implements RevoltCommand {
   async execute(
     message: Message,
     args: string,
-    executor: universalExecutor
+    executor: universalExecutor,
   ): Promise<void> {
     try {
       const connections = await executor.connections();
 
-      let replyEmbed: SendableEmbed = {
+      let replyEmbed: API.SendableEmbed = {
         title: "Connected channels",
         colour: "#5765f2",
       };
@@ -45,7 +44,7 @@ Bots allowed: ${connection.allowBots ? "yes" : "no"}
       });
     } catch (e) {
       npmlog.error("Discord", "An error occurred while fetching connections");
-      npmlog.error("Discord", e);
+      npmlog.error("Discord", "Error:", e);
 
       await message.reply("An error happened. Check logs.");
     }

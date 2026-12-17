@@ -1,4 +1,9 @@
-import { Channel, PermissionFlagsBits, TextChannel } from "discord.js";
+import {
+  Channel,
+  GuildMember,
+  PermissionFlagsBits,
+  TextChannel,
+} from "discord.js";
 import { InsufficientPermissionsError } from "../errors";
 
 /**
@@ -6,10 +11,10 @@ import { InsufficientPermissionsError } from "../errors";
  * to manage webhooks in the specific server and channel.
  * Otherwise, it throws an [InsufficientPermissionsError].
  */
-export async function checkWebhookPermissions(channel: TextChannel) {
-
-  const selfMember = channel.guild.members.me
-
+export async function checkWebhookPermissions(
+  channel: TextChannel,
+  selfMember: GuildMember,
+) {
   // Server-wide permission check
   if (
     !selfMember.permissions.has(PermissionFlagsBits.ManageWebhooks) ||
@@ -18,18 +23,20 @@ export async function checkWebhookPermissions(channel: TextChannel) {
   ) {
     throw new InsufficientPermissionsError(
       "Bot doesn't have sufficient permissions in server " +
-      channel.guild.name +
-      ". Please check if the bot has the following permissions:" +
-      "Manage Webhooks, Send Messages, View Channel"
+        channel.guild.name +
+        ". Please check if the bot has the following permissions:" +
+        "Manage Webhooks, Send Messages, View Channel",
     );
   }
 
   // Channel-specific permission check
-  if (!selfMember.permissionsIn(channel).has(PermissionFlagsBits.ManageWebhooks)) {
+  if (
+    !selfMember.permissionsIn(channel).has(PermissionFlagsBits.ManageWebhooks)
+  ) {
     throw new InsufficientPermissionsError(
       "Bot doesn't have sufficient permission in the channel. " +
-      "Please check if the `Manage Webhooks` permission isn't being overridden" +
-      " for the bot role in that specific channel."
+        "Please check if the `Manage Webhooks` permission isn't being overridden" +
+        " for the bot role in that specific channel.",
     );
   }
 }

@@ -1,7 +1,7 @@
 import npmlog from "npmlog";
 import { join } from "path";
 import { readFileSync } from "fs";
-import { Mapping } from "app/interfaces";
+import { Mapping } from "app/models/interfaces";
 
 export default async function getMappings(): Promise<Array<Mapping>> {
   try {
@@ -12,7 +12,7 @@ export default async function getMappings(): Promise<Array<Mapping>> {
     npmlog.warn("mappings", "mappings.json found");
     npmlog.warn(
       "mappings",
-      "Using mappings.json is not recommended as it's not the supported method. Please use commands to configure the bot instead, otherwise you may encounter more bugs."
+      "Using mappings.json is not recommended as it's not the supported method. Please use commands to configure the bot instead, otherwise you may encounter more bugs.",
     );
     return data;
   } catch (err) {
